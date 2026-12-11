@@ -6,21 +6,28 @@
   <meta name="theme-color" content="#ffffff">
   <title>写真を切り抜く</title>
   <link rel="stylesheet" href="./css/edit.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <link rel="stylesheet" href="./css/layout.css">
   <script src="./js/photo-store.js" defer></script>
-  <script src="./js/supabase-share.js" defer></script>
   <script src="./js/edit.js" defer></script>
 </head>
+
 <body>
+  <!--スマホのサイズを基準とする-->
   <div class="phone">
+
+    <!-- ロゴ・ホーム-->
+    <img class="logo" src="./image/logo.png" alt="ロゴ" >
+    <h1 class="page-title">ホーム</h1>
+
+    <!-- 背景の装飾 -->
+    <div class="two_line"></div>
+
+    <!--「ホームに戻る」ボタン-->
     <header class="page-header">
-      <svg class="logo" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="40" cy="40" r="36" fill="#4a90d9"/>
-        <polygon points="40,16 48,34 66,36 52,48 56,66 40,57 24,66 28,48 14,36 32,34" fill="#ffffff"/>
-      </svg>
-      <a class="title-return" href="./home.html">タイトルに戻る</a>
+      <a class="title-return" href="home.html">ホームに戻る</a>
     </header>
 
+    <!-- 切り抜き編集画面 -->
     <main class="container">
       <section id="editor-view" class="screen-view">
         <section class="preview-section" aria-labelledby="editTitle">
@@ -61,7 +68,7 @@
         <section class="result-section" aria-labelledby="resultTitle">
           <div class="section-heading">
             <h1 id="resultTitle">切り抜き完成</h1>
-            <p>保存すると、共有設定済みの場合は切り抜きPNGのみを公開します（元画像は共有されません）。</p>
+            <p>画像を確認して保存してください</p>
           </div>
           <div class="result-area">
             <canvas id="result-canvas" width="1070" height="1413" aria-label="切り抜き結果"></canvas>

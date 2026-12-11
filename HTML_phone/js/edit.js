@@ -121,8 +121,8 @@ const clipPath = createCutoutPath();
 
 let photo = null;
 let originalImageDataUrl = "";
+let adjustedImageDataUrl = "";
 let cutoutCreatedAt = null;
-let locallySavedRecord = null;
 
 // マスクの拡大率
 let clipZoom = 1;
@@ -168,6 +168,7 @@ function applyImageDataUrl(imageDataUrl) {
     newPhoto.onload = () => {
         photo = newPhoto;
         originalImageDataUrl = imageDataUrl;
+        adjustedImageDataUrl = "";
         cutoutCreatedAt = null;
         resetAdjustment();
         previewButton.disabled = false;
@@ -378,6 +379,15 @@ function createResult() {
 
     resultCtx.restore();
 
+}
+
+function createAdjustedPhotoSnapshot() {
+    const adjustedCanvas = document.createElement("canvas");
+    adjustedCanvas.width = CANVAS_WIDTH;
+    adjustedCanvas.height = CANVAS_HEIGHT;
+    const adjustedContext = adjustedCanvas.getContext("2d");
+    drawPhoto(adjustedContext);
+    return adjustedCanvas.toDataURL("image/png");
 }
 
 
@@ -646,9 +656,8 @@ previewButton.addEventListener("click", () => {
         return;
     }
 
-    locallySavedRecord = null;
     createResult();
-    saveButton.textContent = "保存";
+    adjustedImageDataUrl = createAdjustedPhotoSnapshot();
     cutoutCreatedAt = new Date();
     showStatus("", null, resultStatus);
 
@@ -664,8 +673,6 @@ previewButton.addEventListener("click", () => {
 
 backButton.addEventListener("click", () => {
 
-    locallySavedRecord = null;
-    saveButton.textContent = "保存";
     resultView.hidden = true;
     editorView.hidden = false;
 
@@ -702,47 +709,15 @@ async function saveCutoutToGallery() {
             throw new Error("元画像が見つかりません。");
         }
 
-        if (!locallySavedRecord) {
-            try {
-                locallySavedRecord = await window.PhotoStore.savePair({
-                    cutoutImage: getCutoutImage(),
-                    originalImage: originalImageDataUrl,
-                    birthday: formatJapaneseDate(cutoutCreatedAt || new Date())
-                });
-            } catch (storageError) {
-                console.error("Could not save the photo pair to IndexedDB.", storageError);
-                const storageMessage = storageError && storageError.name === "QuotaExceededError"
-                    ? "容量がいっぱいで保存できません"
-                    : "端末への保存に失敗しました。もう一度お試しください。";
-                showStatus(storageMessage, "error", resultStatus);
-                saveButton.disabled = false;
-                backButton.disabled = false;
-                return;
-            }
-        }
+        const record = await window.PhotoStore.savePair({
+            cutoutImage: getCutoutImage(),
+            originalImage: adjustedImageDataUrl || originalImageDataUrl,
+            birthday: formatJapaneseDate(cutoutCreatedAt || new Date())
+        });
 
-        if (window.SupabaseShare && window.SupabaseShare.isConfigured()) {
-            try {
-                await window.SupabaseShare.uploadCutout(locallySavedRecord.cutoutImage);
-            } catch (shareError) {
-                console.error("Could not share the cutout image.", shareError);
-                showStatus("端末には保存済みですが共有できません。設定と通信を確認し、「共有を再試行」してください。", "error", resultStatus);
-                saveButton.textContent = "共有を再試行";
-                saveButton.disabled = false;
-                backButton.disabled = false;
-                return;
-            }
-
-            showStatus("保存して共有しました！", null, resultStatus);
-            window.setTimeout(() => {
-                window.location.href = "./shared_gallery.html?uploaded=1";
-            }, 350);
-            return;
-        }
-
-        showStatus("端末に保存しました。共有機能は未設定のため、他の人には表示されません。", null, resultStatus);
+        showStatus("保存しました！", null, resultStatus);
         window.setTimeout(() => {
-            window.location.href = "./present_phone.html?saved=1&id=" + encodeURIComponent(locallySavedRecord.id);
+            window.location.href = "./present_phone.html?saved=1&id=" + encodeURIComponent(record.id);
         }, 350);
     } catch (error) {
         console.error("Could not save the photo pair to IndexedDB.", error);

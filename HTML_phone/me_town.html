@@ -3,38 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>顔が集まる</title>
+<title>顔が集まる街</title>
 <link rel="stylesheet" href="./css/me_town.css">
+<link rel="stylesheet" href="./css/layout.css">
 <style>
-/*ここから動かすページ専用(基盤とロゴの設定は design.css)*/
-.phone { position: relative; overflow: hidden; display: flex; flex-direction: column; }
-#stage { position: relative; flex: 1; min-height: 0; }
-.logo { position: relative; z-index: 1; flex-shrink: 0; }
-#message { position: relative; z-index: 1; text-align: center; }
-#stage img { position: absolute; left: 50%; top: 50%; width: 100px; pointer-events: none; }
-/*下に並ぶ2つのボタン*/
-.buttons { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.buttons .btn { width: 80%; padding: 14px; text-align: center; font-size: 16px; color: #fff; background: #4a90d9; border-radius: 8px; text-decoration: none; }
-.buttons .btn:hover { background: #357abd; }
-/*クリックで出る□*/
-#infoBox { position: absolute; z-index: 2; width: 120px; height: 120px; background: #fff; border: 3px solid #4a90d9; border-radius: 8px; }
+#stage { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+#message { position: relative; z-index: 1; margin: 4px 0; text-align: center; font-family: sans-serif; }
+#stage img { position: absolute; left: 50%; top: 50%; pointer-events: none; filter: drop-shadow(1px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -0.5px 0 #000); }
+#stage .town-center-image { width: 84px; }
+#stage .town-perimeter-image { width: 64px; }
+#infoBox { position: absolute; z-index: 2; width: 140px; padding: 12px 10px; background: #fff; border: 3px solid #4a90d9; border-radius: 16px; text-align: center; overflow-wrap: anywhere; }
+#infoBox p { margin: 4px 0; font-size: 14px; font-family: sans-serif; }
+#infoBox::before, #infoBox::after { content: ""; position: absolute; top: 50%; transform: translateY(-50%); border: solid transparent; }
+#infoBox::before { border-width: 10px 12px; }
+#infoBox::after { border-width: 7px 9px; }
+#infoBox.tail-left::before { right: 100%; border-right-color: #4a90d9; }
+#infoBox.tail-left::after { right: 100%; border-right-color: #fff; }
+#infoBox.tail-right::before { left: 100%; border-left-color: #4a90d9; }
+#infoBox.tail-right::after { left: 100%; border-left-color: #fff; }
+.phone .nav-buttons { flex: 0 0 auto; flex-direction: row; gap: 1px; }
+.phone .nav-buttons .btn { flex: 1 1 0; width: auto; min-width: 0; padding: 35px 8px 30px; font-size: 20px; }
+.town-page-header .shared-town-link {
+  position: absolute; top: 1px; right: 112px; height: 50px; line-height: 50px;
+  color: #4a90d9; font-size: 12px; font-weight: bold; text-decoration: none; white-space: nowrap; z-index: 1;
+}
+@media (max-width: 375px) {
+  .town-page-header .shared-town-link { right: 89px; font-size: 10px; }
+  .phone .title-return { font-size: 12px; }
+}
 </style>
 </head>
-
 <body>
 <div class="phone">
-  <svg class="logo" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <circle cx="40" cy="40" r="36" fill="#4a90d9"/>
-    <polygon points="40,16 48,34 66,36 52,48 56,66 40,57 24,66 28,48 14,36 32,34" fill="#ffffff"/>
-  </svg>
-  <p id="message"></p>
-  <div id="stage"></div>
+  <img class="logo" src="./image/logo.png" alt="ロゴ">
+  <h1 class="page-title">ホーム</h1>
+  <div class="two_line"></div>
+  <header class="page-header town-page-header" aria-label="ページ移動">
+    <a class="shared-town-link" href="shared_gallery.html">みんなの街に行く</a>
+    <a class="title-return" href="home.html">ホームに戻る</a>
+  </header>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div id="stage" aria-label="街に設定された人型"></div>
   <div id="infoBox" hidden></div>
-  <div class="buttons">
-    <a class="btn" href="home.html">タイトルに戻る</a>
-    <a class="btn" href="present_phone.html">作品展示場</a>
+  <div class="buttons nav-buttons">
+    <a class="btn frame1" href="home.html">ホームへ戻る</a>
+    <a class="btn frame1" href="present_phone.html">作品展示場</a>
   </div>
 </div>
+<script src="./js/photo-store.js"></script>
 <script src="./js/me_town_stle.js"></script>
 </body>
 </html>

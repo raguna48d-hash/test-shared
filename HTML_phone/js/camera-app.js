@@ -19,7 +19,6 @@ const maskCanvas = document.createElement("canvas");
 let cameraStream = null;
 let hasCapturedPhoto = false;
 let originalImageDataUrl = "";
-let locallySavedRecord = null;
 
 function getCutoutGeometry(frameHeight) {
   const bodyHeight = Math.max(
@@ -191,54 +190,25 @@ function captureCutoutPhoto() {
 async function saveCapturedPair() {
   takePhotoButton.disabled = true;
   startButton.disabled = true;
-  showStatus("端末に保存しています…");
+  showStatus("保存しています…");
 
   try {
     if (!window.PhotoStore) {
       throw new Error("IndexedDB storage is unavailable.");
     }
 
-    if (!locallySavedRecord) {
-      try {
-        locallySavedRecord = await window.PhotoStore.savePair({
-          cutoutImage: getCutoutImage(),
-          originalImage: originalImageDataUrl,
-        });
-      } catch (storageError) {
-        console.error("Could not save the photo pair to IndexedDB.", storageError);
-        showStatus("端末の容量がいっぱいで保存できません。", "error");
-        takePhotoButton.disabled = false;
-        return;
-      }
-    }
-
-    if (window.SupabaseShare && window.SupabaseShare.isConfigured()) {
-      try {
-        await window.SupabaseShare.uploadCutout(locallySavedRecord.cutoutImage);
-      } catch (shareError) {
-        console.error("Could not share the cutout image.", shareError);
-        showStatus("端末には保存済みですが共有できません。設定と通信を確認し、「共有を再試行」してください。", "error");
-        takePhotoButton.textContent = "共有を再試行";
-        takePhotoButton.disabled = false;
-        return;
-      }
-
-      showStatus("保存して共有しました！");
-      await new Promise(function (resolve) {
-        window.setTimeout(resolve, 350);
-      });
-      window.location.href = "./shared_gallery.html?uploaded=1";
-      return;
-    }
-
-    showStatus("端末に保存しました。共有機能は未設定のため、他の人には表示されません。");
+    const record = await window.PhotoStore.savePair({
+      cutoutImage: getCutoutImage(),
+      originalImage: originalImageDataUrl,
+    });
+    showStatus("保存しました！");
     await new Promise(function (resolve) {
       window.setTimeout(resolve, 350);
     });
-    window.location.href = "./present_phone.html?saved=1&id=" + encodeURIComponent(locallySavedRecord.id);
+    window.location.href = "./present_phone.html?saved=1&id=" + encodeURIComponent(record.id);
   } catch (error) {
-    console.error("Could not finish saving the photo.", error);
-    showStatus("保存処理を完了できませんでした。もう一度お試しください。", "error");
+    console.error("Could not save the photo pair to IndexedDB.", error);
+    showStatus("容量がいっぱいで保存できません", "error");
     takePhotoButton.disabled = false;
   } finally {
     startButton.disabled = false;
@@ -282,7 +252,6 @@ startButton.addEventListener("click", async function () {
   if (hasCapturedPhoto) {
     hasCapturedPhoto = false;
     originalImageDataUrl = "";
-    locallySavedRecord = null;
     originalCanvas.width = 0;
     originalCanvas.height = 0;
     capturedPhoto.hidden = true;
