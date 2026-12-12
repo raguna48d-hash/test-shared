@@ -9,9 +9,7 @@
 <style>
 #stage { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 #message { position: relative; z-index: 1; margin: 4px 0; text-align: center; font-family: sans-serif; }
-#stage img { position: absolute; left: 50%; top: 50%; pointer-events: none; filter: drop-shadow(1px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -0.5px 0 #000); }
-#stage .town-center-image { width: 84px; }
-#stage .town-perimeter-image { width: 64px; }
+#stage img { position: absolute; left: 50%; top: 50%; width: 60px; pointer-events: none; filter: drop-shadow(1px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -0.5px 0 #000); }
 #infoBox { position: absolute; z-index: 2; width: 140px; padding: 12px 10px; background: #fff; border: 3px solid #4a90d9; border-radius: 16px; text-align: center; overflow-wrap: anywhere; }
 #infoBox p { margin: 4px 0; font-size: 14px; font-family: sans-serif; }
 #infoBox::before, #infoBox::after { content: ""; position: absolute; top: 50%; transform: translateY(-50%); border: solid transparent; }
@@ -31,13 +29,23 @@
   .town-page-header .shared-town-link { right: 89px; font-size: 10px; }
   .phone .title-return { font-size: 12px; }
 }
-</style>
+.bg-image {
+  position: absolute;
+  top: 61px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: url("./image/me_back.jpg") center center / cover no-repeat;
+  z-index: 0;
+  pointer-events: none;
+}</style>
 </head>
 <body>
 <div class="phone">
   <img class="logo" src="./image/logo.png" alt="ロゴ">
-  <h1 class="page-title">ホーム</h1>
+  <h1 class="page-title">ミタテ</h1>
   <div class="two_line"></div>
+  <div class="bg-image" aria-hidden="true"></div>
   <header class="page-header town-page-header" aria-label="ページ移動">
     <a class="shared-town-link" href="shared_gallery.html">みんなの街に行く</a>
     <a class="title-return" href="home.html">ホームに戻る</a>

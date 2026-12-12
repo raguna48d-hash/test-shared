@@ -1,4 +1,19 @@
-// 街に設定した画像を中央と周囲に分けて表示する
+// 床の上の立ち位置（背景画像の左上を [0, 0]、右下を [1, 1] とする）
+const FLOOR_CENTER = [0.50, 0.63];
+const SPOTS = [
+  [0.50, 0.630], [0.40, 0.655], [0.60, 0.610], [0.54, 0.680], [0.44, 0.585],
+  [0.68, 0.650], [0.31, 0.615], [0.59, 0.555], [0.35, 0.710], [0.47, 0.735],
+  [0.48, 0.525], [0.73, 0.590], [0.66, 0.715], [0.33, 0.545], [0.23, 0.665],
+  [0.22, 0.575], [0.79, 0.680], [0.72, 0.525], [0.76, 0.735], [0.22, 0.740]
+];
+
+function distanceFromCenter([u, v]) {
+  return Math.hypot(u - FLOOR_CENTER[0], (v - FLOOR_CENTER[1]) * 2.3);
+}
+SPOTS.sort((a, b) => distanceFromCenter(a) - distanceFromCenter(b));
+const FOOT_OFFSET = 55;
+
+// 街に設定した画像を背景の床に向けて集める
 (async function () {
   const phone = document.querySelector(".phone");
   const stage = document.getElementById("stage");
@@ -12,66 +27,39 @@
     const savedCutoutCount = results[0].filter(function (record) {
       return Boolean(record.cutoutImage);
     }).length;
-    const records = results[1].slice(0, window.PhotoStore.maxTownPhotos);
+    const records = results[1].slice(0, Math.min(SPOTS.length, window.PhotoStore.maxTownPhotos));
     message.textContent = "作った人型は" + savedCutoutCount + "枚！";
+    if (records.length === 0) {
+      message.textContent = "街に設定された人型はありません。";
+      return;
+    }
 
-    const centerRecords = records.slice(0, 10);
-    const perimeterRecords = records.slice(10, window.PhotoStore.maxTownPhotos);
     const far = Math.hypot(phone.clientWidth, phone.clientHeight) / 2 + 300;
-    const finalRadius = centerRecords.length > 1
-      ? Math.min(62, 16 + centerRecords.length * 4.6)
-      : 0;
+    const floor = document.querySelector(".bg-image").getBoundingClientRect();
+    const area = stage.getBoundingClientRect();
+    const centerX = area.left + area.width / 2;
+    const centerY = area.top + area.height / 2;
 
-    centerRecords.forEach(function (record, index) {
+    const items = records.map(function (record, index) {
       const img = document.createElement("img");
-      img.className = "town-center-image";
       img.src = record.cutoutImage;
       img.alt = record.name ? record.name + "の人型" : "街に設定した人型";
       img.dataset.id = record.id;
-
-      const angle = (Math.PI * 2 * index) / centerRecords.length;
-      const at = (radius) =>
-        `translate(-50%, -50%) translate(${Math.cos(angle) * radius}px, ${Math.sin(angle) * radius}px)`;
-
-      stage.appendChild(img);
-      img.animate(
-        [{ transform: at(far) }, { transform: at(finalRadius) }],
-        { duration: 1200, delay: index * 100, easing: "ease-out", fill: "both" }
-      );
+      const [u, v] = SPOTS[index];
+      const x = floor.left + floor.width * u - centerX;
+      const y = floor.top + floor.height * v - FOOT_OFFSET - centerY;
+      return { img, x, y, v, index };
     });
 
-    const perimeterPositions = [
-      { x: 0.12, y: 0.16 },
-      { x: 0.36, y: 0.12 },
-      { x: 0.70, y: 0.14 },
-      { x: 0.88, y: 0.25 },
-      { x: 0.90, y: 0.52 },
-      { x: 0.82, y: 0.80 },
-      { x: 0.59, y: 0.88 },
-      { x: 0.31, y: 0.86 },
-      { x: 0.10, y: 0.70 },
-      { x: 0.10, y: 0.40 },
-    ];
-
-    perimeterRecords.forEach(function (record, index) {
-      const img = document.createElement("img");
-      img.className = "town-perimeter-image";
-      img.src = record.cutoutImage;
-      img.alt = record.name ? record.name + "の人型" : "街に設定した人型";
-      img.dataset.id = record.id;
-
-      const position = perimeterPositions[index];
-      const fromLeft = index % 2 === 0;
-      const entryDistance = stage.clientWidth + 164;
-      img.style.left = (position.x * 100) + "%";
-      img.style.top = (position.y * 100) + "%";
+    // 奥側の人型を先に重ねて、手前側が前面に来るようにする
+    items.slice().sort((a, b) => a.v - b.v).forEach(function ({ img, x, y, index }) {
+      const angle = (Math.PI * 2 * index) / records.length;
+      const at = (px, py) => `translate(-50%, -50%) translate(${px}px, ${py}px)`;
       stage.appendChild(img);
       img.animate(
         [
-          {
-            transform: "translate(-50%, -50%) translateX(" + (fromLeft ? -entryDistance : entryDistance) + "px)",
-          },
-          { transform: "translate(-50%, -50%)" },
+          { transform: at(Math.cos(angle) * far, Math.sin(angle) * far) },
+          { transform: at(x, y) }
         ],
         { duration: 1200, delay: index * 100, easing: "ease-out", fill: "both" }
       );

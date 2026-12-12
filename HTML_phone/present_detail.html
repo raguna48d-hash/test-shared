@@ -7,14 +7,27 @@
   <link rel="stylesheet" href="./css/layout.css">
   <style>
     .two_line { flex: 0 0 10px; }
-    .detail-header { display: flex; flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 3px; }
+    .detail-header { display: grid; flex: 0 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; width: 100%; gap: 8px; }
     .phone .detail-header.buttons { min-height: 0; margin: 0; }
-    .phone .detail-header .btn { flex: 1 1 0; width: auto; min-width: 0; min-height: 54px; padding: 7px 2px; font-size: 12px; line-height: 1.2; white-space: normal; }
+    .phone .detail-header .btn {
+      display: flex; flex: 0 0 auto; align-items: center; justify-content: center; box-sizing: border-box;
+      width: 100%; min-width: 0; max-width: 112px; height: 48px; min-height: 48px; max-height: 48px; margin: 0; padding: 8px;
+      border: 0; border-radius: 0; background-color: transparent;
+      color: #000; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; justify-self: center;
+      text-align: center; text-decoration: none; white-space: nowrap;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .phone .detail-header .share-button { grid-column: 1; justify-self: start; }
+    .phone .detail-header .town-button { grid-column: 2; justify-self: center; }
+    .phone .detail-header .delete-button { grid-column: 3; justify-self: end; }
+    .phone .detail-header .btn:hover:not(:disabled) { filter: brightness(.92); }
+    .phone .detail-header .btn:focus-visible { outline: 3px solid #1f2937; outline-offset: 2px; }
     .town-button:disabled, .share-button:disabled { opacity: .48; filter: grayscale(1); cursor: not-allowed; }
     .town-status { flex: 0 0 auto; min-height: 1em; margin: 2px 0; color: #596b80; font: 12px sans-serif; text-align: right; }
     .detail-status { flex: 0 0 auto; margin: 4px 0; color: #b3261e; text-align: center; }
     .main-image { position: relative; z-index: 1; display: block; flex: 1 1 0; width: 100%; height: 0; min-width: 0; min-height: 0; max-width: 100%; margin: 8px auto; border-radius: 12px; background: #d1d5db; object-fit: contain; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .photo-fields { position: relative; z-index: 1; display: grid; flex: 0 0 auto; gap: 5px; width: 100%; margin: 0 0 4px; }
+    .source-image-note { flex: 0 0 auto; margin: -2px 0 0; color: #aaa; font: 12px/1.4 sans-serif; text-align: center; }
+    .photo-fields { position: relative; z-index: 1; display: grid; flex: 0 0 auto; gap: 5px; width: 100%; margin: 10px 0 4px; }
     .photo-field-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; margin: 0; color: #26364a; font-size: 15px; }
     .photo-field-row input { width: 100%; min-width: 0; height: 36px; padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #26364a; font: inherit; }
     .photo-field-row input[readonly] { background: #f3f4f6; color: #596b80; }
@@ -37,23 +50,25 @@
     .delete-panel p { margin: 0 0 18px; font-size: 18px; }
     .delete-panel #deleteError { color: #b3261e; font-size: 14px; }
     [hidden] { display: none !important; }
-    @media (max-width: 360px) { .phone .detail-header .btn { font-size: 10px; } .photo-field-row { grid-template-columns: 68px minmax(0,1fr); gap: 6px; font-size: 14px; } .share-panel { padding: 18px 16px; } .share-warning-list { font-size: 13px; } .phone .nav-buttons .btn { font-size: 15px; } }
-    @media (max-height: 620px) { .phone { padding-top: 8px; padding-bottom: 8px; } .logo { width: 42px; height: 42px; margin-bottom: 4px; } .phone .detail-header .btn { min-height: 46px; font-size: 10px; } .main-image { margin-top: 4px; margin-bottom: 4px; } .photo-field-row input { height: 32px; } .phone .nav-buttons .btn { min-height: 54px; font-size: 13px; } }
+    @media (max-width: 360px) { .phone .detail-header .btn { min-width: 0; padding-right: 4px; padding-left: 4px; font-size: 12px; } .photo-field-row { grid-template-columns: 68px minmax(0,1fr); gap: 6px; font-size: 14px; } .share-panel { padding: 18px 16px; } .share-warning-list { font-size: 13px; } .phone .nav-buttons .btn { font-size: 15px; } }
+    @media (max-height: 620px) { .phone { padding-top: 8px; padding-bottom: 8px; } .logo { width: 42px; height: 42px; margin-bottom: 4px; } .main-image { margin-top: 4px; margin-bottom: 4px; } .photo-field-row input { height: 32px; } .phone .nav-buttons .btn { min-height: 54px; font-size: 13px; } }
+
   </style>
 </head>
 <body>
   <main class="phone">
     <img class="logo" src="./image/logo.png" alt="ロゴ">
-    <h1 class="page-title">ホーム</h1>
+    <h1 class="page-title">ミタテ</h1>
     <div class="two_line"></div>
     <header class="detail-header buttons" aria-label="画像の操作">
-      <button class="btn frame1 share-button" id="shareButton" type="button" hidden>共有する画像を選ぶ</button>
-      <button class="btn frame1 town-button" id="townButton" type="button" aria-pressed="false" hidden>街に設定する</button>
+      <button class="btn frame1 share-button" id="shareButton" type="button" hidden>共有</button>
+      <button class="btn frame1 town-button" id="townButton" type="button" aria-pressed="false" hidden>街に設定</button>
       <button class="btn frame2 delete-button" id="deleteButton" type="button" hidden>削除</button>
     </header>
     <p class="town-status" id="townStatus" role="status" hidden></p>
     <p class="detail-status" id="detailStatus" role="status" hidden></p>
     <img id="result" class="main-image" alt="切り抜いた画像" role="button" tabindex="0" aria-label="タップして元画像に切り替え">
+    <p class="source-image-note">※画像をタップすると切り抜き前の元画像がみられます</p>
     <div class="photo-fields" id="photoFields" hidden>
       <label class="photo-field-row"><span>名前：</span><input id="photoName" type="text" maxlength="40" autocomplete="name" placeholder="名前を入力"></label>
       <label class="photo-field-row"><span>誕生日：</span><input id="photoBirthday" type="text" readonly aria-label="画像作成日"></label>
@@ -69,7 +84,7 @@
     <section class="share-panel">
       <h2 id="shareTitle">共有前にご確認ください</h2>
       <ul class="share-warning-list">
-        <li>共有した画像は不特定多数の人に閲覧されます。</li>
+        <li>共有した画像と元画像は不特定多数の人に閲覧されます。</li>
         <li>第三者が写っている写真をあげる際は、必ず許可をとるようにお願いします。</li>
         <li>周囲の風景や住所など、身元が特定できる情報の取り扱いには十分に注意してください。</li>
       </ul>

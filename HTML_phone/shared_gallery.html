@@ -15,7 +15,7 @@
 <body>
   <main class="phone shared-phone">
     <img class="logo" src="./image/logo.png" alt="ロゴ">
-    <h1 class="page-title">みんなの街</h1>
+    <h1 class="page-title">ミタテ</h1>
     <div class="two_line"></div>
     <header class="page-header shared-page-header" aria-label="ページ移動">
       <a class="shared-town-link" href="me_town.html">自分の街に戻る</a>
@@ -26,6 +26,7 @@
       <button class="gallery-refresh" id="refreshButton" type="button">更新</button>
     </section>
     <div class="shared-stage" id="sharedStage" aria-label="みんなの街に集まった人型"></div>
+    <div class="shared-info-box" id="sharedInfoBox" role="status" aria-live="polite" hidden></div>
     <div class="buttons nav-buttons">
       <a class="btn frame1" href="home.html">ホームへ戻る</a>
       <a class="btn frame1" href="me_town.html">自分の街</a>
@@ -35,7 +36,8 @@
   <div class="image-modal" id="imageModal" hidden>
     <section class="image-dialog" role="dialog" aria-modal="true" aria-label="共有画像の拡大表示">
       <button class="close-button" id="closeModal" type="button">閉じる</button>
-      <img id="largeImage" alt="共有された切り抜き画像">
+      <img id="largeImage" alt="共有された切り抜き画像" role="button" tabindex="0" aria-label="タップして切り抜き画像と元画像を切り替え">
+      <p class="image-hint" id="modalImageHint"></p>
     </section>
   </div>
 </body>

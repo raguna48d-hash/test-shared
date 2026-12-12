@@ -1,6 +1,6 @@
 # Supabase 共有機能の設定
 
-このサイトは静的なHTML/CSS/JavaScriptからSupabaseへ接続します。Node.jsサーバーや独自バックエンドは必要ありません。共有するのは切り抜き後の透過PNGだけです。撮影した元画像と名前・誕生日はアップロードしません。
+このサイトは静的なHTML/CSS/JavaScriptからSupabaseへ接続します。Node.jsサーバーや独自バックエンドは必要ありません。共有時には、利用者が選んだ切り抜き後の透過PNG、切り抜き前の元画像、詳細画面で設定した名前・誕生日を保存します。名前が未入力なら「ナナシ」として共有します。
 
 ## 1. Supabaseプロジェクトを作成
 
@@ -12,11 +12,11 @@ AuthenticationのSign-in methodsでAnonymous sign-insを有効にします。投
 
 ## 3. バケット・テーブル・アクセス規則を作成
 
-DashboardのSQL Editorで、プロジェクト内のsupabase/setup.sqlを実行します。このSQLはPublicのshared-cutoutsバケット（5 MB、PNGのみ）と、共有画像のパス・投稿者IDだけを保存するテーブルを作ります。誰でも一覧を読めますが、アップロード先は自分のユーザーフォルダーに制限します。すでに以前のSQLを実行していた場合も、この更新版を再実行してください。
+DashboardのSQL Editorで、プロジェクト内のsupabase/setup.sqlを実行します。このSQLはPublicのshared-cutoutsバケット（10 MB、PNG/JPEG/WebP）と、共有画像のパス・投稿者ID・名前・誕生日を保存するテーブルを作ります。誰でも一覧を読めますが、アップロード先は自分のユーザーフォルダーに制限します。既存プロジェクトで元画像共有を有効にする場合は、supabase/migrate_shared_original_image.sqlを実行してください。
 
 Data APIの設定でpublicスキーマが公開対象に含まれていることも確認してください。
 
-Public bucketの画像URLは誰でも閲覧できます。画像URLを知っている人は保存もできます。
+Public bucketの切り抜き画像と元画像URLは誰でも閲覧・保存できます。共有前に、人物や背景に含まれる情報を確認してください。
 
 ## 4. ブラウザー用キーを設定
 
@@ -24,7 +24,11 @@ HTML_phone/js/supabase-share.jsを開き、PROJECT_URLとPUBLISHABLE_KEYを自�
 
 ## 5. HTTPSで公開してスマートフォンから確認
 
-GitHub PagesなどHTTPSで配信できる場所へ公開し、スマートフォンからサイトを開きます。写真を撮影して保存すると、元画像と切り抜きPNGは端末のIndexedDBだけに保存されます。共有する場合は作品展示場から画像の詳細を開き、「共有する画像を選ぶ」を押して注意事項を確認し、「共有する」を押してください。この操作をしたときに選んだ切り抜きPNGだけがSupabaseへ送信されます。共有展示場は「顔が集まる街」画面の「みんなの街に行く」から開けます。別の端末からも公開画像を閲覧できます。
+GitHub PagesなどHTTPSで配信できる場所へ公開し、スマートフォンからサイトを開きます。写真を撮影して保存すると、元画像と切り抜きPNGは端末のIndexedDBに保存されます。共有する場合は作品展示場から画像の詳細を開き、「共有」を押して注意事項を確認し、「共有する」を押してください。この操作をしたときに切り抜きPNG、元画像、名前・誕生日がSupabaseへ送信されます。共有展示場では人型をタップすると元画像と切り抜き画像を切り替えられ、名前・誕生日も確認できます。
+
+## 共有画像の削除と一覧データの同期
+
+SQL Editorでsupabase/setup.sqlを実行すると、Storage上の共有画像削除時に対応するpublic.shared_cutoutsの行も削除するトリガーが作成され、トリガー導入前に残った孤立行も整理されます。切り抜き画像と元画像の両方をStorageから削除してください。既存プロジェクトではsupabase/migrate_shared_original_image.sqlが同じトリガーを更新します。個別に整理する場合はsupabase/cleanup_shared_cutouts.sqlを実行してください。
 
 ## 公開時の注意
 

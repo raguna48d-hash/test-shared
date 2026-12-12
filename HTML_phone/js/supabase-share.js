@@ -6,7 +6,8 @@
   const PUBLISHABLE_KEY = "sb_publishable_JQ36aL-aZAdak-6PBRlupg_D4tUTjsa";
   const BUCKET_NAME = "shared-cutouts";
   const TABLE_NAME = "shared_cutouts";
-  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
   let supabaseClient = null;
 
   function isConfigured() {
@@ -71,43 +72,82 @@
     if (message.indexOf("failed to fetch") !== -1 || (error && error.name === "TypeError")) {
       return "Supabaseに接続できません。プロジェクトURLと通信状態を確認してください。";
     }
-    if (message.indexOf("5mb") !== -1 || message.indexOf("5 mb") !== -1) {
-      return "画像が5MBを超えています。小さい画像でお試しください。";
+    if (message.indexOf("10mb") !== -1 || message.indexOf("10 mb") !== -1) {
+      return "切り抜き画像または元画像が10MBを超えています。小さい画像でお試しください。";
     }
     return error && error.message ? "共有エラー: " + error.message : "共有に失敗しました。";
   }
-  async function uploadCutout(dataUrl) {
-    if (typeof dataUrl !== "string" || dataUrl.indexOf("data:image/png;base64,") !== 0) {
-      throw new Error("共有する透過PNG画像が見つかりません。");
+  async function readImageData(dataUrl, label) {
+    if (typeof dataUrl !== "string" || dataUrl.indexOf("data:image/") !== 0) {
+      throw new Error(label + "が見つかりません。");
     }
 
     const response = await fetch(dataUrl);
-    if (!response.ok) throw new Error("透過PNGを読み込めませんでした。");
-    const imageBlob = await response.blob();
-    if (imageBlob.size > MAX_IMAGE_BYTES) {
-      throw new Error("画像が5MBを超えています。小さい画像でお試しください。");
+    if (!response.ok) throw new Error(label + "を読み込めませんでした。");
+    const blob = await response.blob();
+    if (!ALLOWED_IMAGE_TYPES.includes(blob.type)) {
+      throw new Error(label + "はPNG、JPEG、WebP形式にしてください。");
     }
+    if (blob.size > MAX_IMAGE_BYTES) {
+      throw new Error(label + "が10MBを超えています。");
+    }
+    return blob;
+  }
+
+  function extensionForImageType(type) {
+    if (type === "image/jpeg") return "jpg";
+    if (type === "image/webp") return "webp";
+    return "png";
+  }
+
+  async function uploadCutout(dataUrl, metadata) {
+    if (typeof dataUrl !== "string" || dataUrl.indexOf("data:image/png;base64,") !== 0) {
+      throw new Error("共有する透過PNG画像が見つかりません。");
+    }
+    const cutoutBlob = await readImageData(dataUrl, "共有する透過PNG画像");
+    const originalBlob = await readImageData(metadata && metadata.originalImage, "切り抜き前の元画像");
 
     const client = getClient();
     const user = await getSignedInUser(client);
-    const objectPath = user.id + "/" + createObjectId() + ".png";
-    const uploadResult = await client.storage.from(BUCKET_NAME).upload(objectPath, imageBlob, {
-      cacheControl: "3600",
-      contentType: "image/png",
-      upsert: false,
-    });
-    if (uploadResult.error) throw uploadResult.error;
+    const objectId = createObjectId();
+    const objectPath = user.id + "/" + objectId + "-cutout.png";
+    const originalObjectPath = user.id + "/" + objectId + "-original." + extensionForImageType(originalBlob.type);
+    const personName = metadata && typeof metadata.name === "string" ? metadata.name.trim() : "";
+    const birthday = metadata && typeof metadata.birthday === "string" ? metadata.birthday.trim() : "";
+    const uploadedPaths = [];
+    try {
+      const cutoutUpload = await client.storage.from(BUCKET_NAME).upload(objectPath, cutoutBlob, {
+        cacheControl: "3600",
+        contentType: cutoutBlob.type,
+        upsert: false,
+      });
+      if (cutoutUpload.error) throw cutoutUpload.error;
+      uploadedPaths.push(objectPath);
 
-    const insertResult = await client.from(TABLE_NAME).insert({
-      object_path: objectPath,
-      owner_id: user.id,
-    });
-    if (insertResult.error) {
-      const cleanupResult = await client.storage.from(BUCKET_NAME).remove([objectPath]);
-      if (cleanupResult.error) {
-        console.warn("共有画像の一時ファイルを削除できませんでした。", cleanupResult.error);
+      const originalUpload = await client.storage.from(BUCKET_NAME).upload(originalObjectPath, originalBlob, {
+        cacheControl: "3600",
+        contentType: originalBlob.type,
+        upsert: false,
+      });
+      if (originalUpload.error) throw originalUpload.error;
+      uploadedPaths.push(originalObjectPath);
+
+      const insertResult = await client.from(TABLE_NAME).insert({
+        object_path: objectPath,
+        original_object_path: originalObjectPath,
+        owner_id: user.id,
+        name: personName || "ナナシ",
+        birthday: birthday || "不明",
+      });
+      if (insertResult.error) throw insertResult.error;
+    } catch (error) {
+      if (uploadedPaths.length) {
+        const cleanupResult = await client.storage.from(BUCKET_NAME).remove(uploadedPaths);
+        if (cleanupResult.error) {
+          console.warn("共有画像の一時ファイルを削除できませんでした。", cleanupResult.error);
+        }
       }
-      throw insertResult.error;
+      throw error;
     }
 
     return objectPath;
@@ -122,7 +162,7 @@
     while (true) {
       const result = await client
         .from(TABLE_NAME)
-        .select("id, object_path, created_at")
+        .select("id, object_path, original_object_path, name, birthday, created_at")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + pageSize - 1);
@@ -140,6 +180,11 @@
         id: record.id,
         createdAt: record.created_at,
         imageUrl: publicResult.data.publicUrl,
+        originalImageUrl: record.original_object_path
+          ? client.storage.from(BUCKET_NAME).getPublicUrl(record.original_object_path).data.publicUrl
+          : null,
+        name: record.name || "ナナシ",
+        birthday: record.birthday || "不明",
       };
     });
   }

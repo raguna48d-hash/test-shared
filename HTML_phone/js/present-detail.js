@@ -66,12 +66,12 @@ function renderTownControls(count) {
   const isInTown = currentRecord.inTown === true;
   const maxTownPhotos = window.PhotoStore.maxTownPhotos;
   const isFull = !isInTown && count >= maxTownPhotos;
-  townButton.textContent = isInTown ? "設定済み" : "街に設定する";
+  townButton.textContent = isInTown ? "設定済み" : "街に設定";
   townButton.disabled = isFull;
   townButton.setAttribute("aria-pressed", String(isInTown));
   townButton.setAttribute(
     "aria-label",
-    isInTown ? "設定済み。押すと街から外します" : "街に設定する"
+    isInTown ? "設定済み。押すと街から外します" : "街に設定"
   );
   townButton.title = isFull ? "街に表示できる画像は最大" + maxTownPhotos + "枚です。" : "";
   townStatus.hidden = !isFull;
@@ -287,7 +287,16 @@ confirmShareButton.addEventListener("click", async function () {
     if (!window.SupabaseShare || !window.SupabaseShare.isConfigured()) {
       throw new Error("Supabase共有機能の設定が必要です。SUPABASE_SETUP.md を確認してください。");
     }
-    await window.SupabaseShare.uploadCutout(currentRecord.cutoutImage);
+    const nameSaved = await persistCurrentName();
+    if (nameSaved === false) throw new Error("名前を保存できませんでした。もう一度お試しください。");
+    const latestRecord = await window.PhotoStore.getById(photoId);
+    if (!latestRecord) throw new Error("共有する画像が見つかりません。");
+    currentRecord = latestRecord;
+    await window.SupabaseShare.uploadCutout(currentRecord.cutoutImage, {
+      name: currentRecord.name,
+      birthday: currentRecord.birthday,
+      originalImage: currentRecord.originalImage,
+    });
     hasSharedThisRecord = true;
     shareStatus.textContent = "共有しました！";
     confirmShareButton.textContent = "共有済み";
