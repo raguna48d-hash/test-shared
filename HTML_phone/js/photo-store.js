@@ -191,6 +191,26 @@
     });
   }
 
+  function markShared(id) {
+    return runTransaction("readwrite", function (store, setResult) {
+      const request = store.get(id);
+      request.onsuccess = function () {
+        const record = request.result || null;
+        if (!record) {
+          setResult(null);
+          return;
+        }
+        record.shared = true;
+        record.sharedAt = record.sharedAt || new Date().toISOString();
+        const updateRequest = store.put(record);
+        updateRequest.onsuccess = function () { setResult(record); };
+      };
+    }).then(function (record) {
+      if (!record) throw new Error("The saved photo was not found.");
+      return record;
+    });
+  }
+
   function deleteById(id) {
     return runTransaction("readwrite", function (store, setResult) {
       store.delete(id);
@@ -275,6 +295,7 @@
     getAll: getAll,
     getById: getById,
     updateName: updateName,
+    markShared: markShared,
     deleteById: deleteById,
     getTownPhotos: getTownPhotos,
     getTownCount: getTownCount,

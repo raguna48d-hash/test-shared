@@ -8,19 +8,23 @@ const modalImageHint = document.getElementById("modalImageHint");
 const closeModalButton = document.getElementById("closeModal");
 
 const MAX_DISPLAYED_IMAGES = 20;
-const CENTER_IMAGE_COUNT = 10;
-const perimeterPositions = [
-  { x: 0.12, y: 0.16 }, { x: 0.36, y: 0.12 }, { x: 0.70, y: 0.14 },
-  { x: 0.88, y: 0.25 }, { x: 0.90, y: 0.52 }, { x: 0.82, y: 0.80 },
-  { x: 0.59, y: 0.88 }, { x: 0.31, y: 0.86 }, { x: 0.10, y: 0.70 },
-  { x: 0.10, y: 0.40 },
+const FLOOR_CENTER = [0.50, 0.63];
+const FLOOR_SPOTS = [
+  [0.50, 0.630], [0.40, 0.655], [0.60, 0.610], [0.54, 0.680], [0.44, 0.585],
+  [0.68, 0.650], [0.31, 0.615], [0.59, 0.555], [0.35, 0.710], [0.47, 0.735],
+  [0.48, 0.525], [0.73, 0.590], [0.66, 0.715], [0.33, 0.545], [0.23, 0.665],
+  [0.22, 0.575], [0.79, 0.680], [0.72, 0.525], [0.76, 0.735], [0.22, 0.740],
 ];
+function floorDistance([u, v]) {
+  return Math.hypot(u - FLOOR_CENTER[0], (v - FLOOR_CENTER[1]) * 2.3);
+}
+FLOOR_SPOTS.sort((a, b) => floorDistance(a) - floorDistance(b));
+const FOOT_OFFSET = 55;
 const displayedItems = new Map();
 let currentModalId = null;
 let currentModalItem = null;
 let currentModalShowingOriginal = false;
 let lastFocusedItem = null;
-let plannedCenterCount = 0;
 let sharedRecordCount = 0;
 let activeInfoId = null;
 
@@ -190,47 +194,29 @@ function showSharedInfo(item, button) {
   sharedInfoBox.style.top = Math.max(0, Math.min(top, area.height - sharedInfoBox.offsetHeight)) + "px";
 }
 
-function addDisplayedImage(item, index, stage) {
+function addDisplayedImage(item, index, stage, position, far, totalCount) {
   const record = item.record;
   const image = item.image;
   const id = String(record.id);
-  const center = index < CENTER_IMAGE_COUNT;
   const button = document.createElement("button");
   const displayName = String(record.name || "").trim() || "ナナシ";
   const label = displayName + "の人型";
   button.type = "button";
-  button.className = "shared-image-item" + (center ? " center" : " perimeter");
+  button.className = "shared-image-item";
   button.setAttribute("aria-label", label + "の名前と誕生日を表示");
   button.dataset.id = id;
   image.alt = label;
   item.originalImage = null;
   button.appendChild(image);
 
-  if (center) {
-    const centerIndex = index;
-    const centerCount = plannedCenterCount;
-    const angle = (Math.PI * 2 * centerIndex) / centerCount;
-    const radius = centerCount > 1 ? Math.min(62, 16 + centerCount * 4.6) : 0;
-    const far = Math.hypot(stage.clientWidth, stage.clientHeight) / 2 + 300;
-    const start = "translate(-50%, -50%) translate(" + Math.cos(angle) * far + "px, " + Math.sin(angle) * far + "px)";
-    const end = "translate(-50%, -50%) translate(" + Math.cos(angle) * radius + "px, " + Math.sin(angle) * radius + "px)";
-    button.style.left = "50%";
-    button.style.top = "50%";
-    button.animate([{ transform: start }, { transform: end }], {
-      duration: 1200, delay: centerIndex * 100, easing: "ease-out", fill: "both",
-    });
-  } else {
-    const perimeterIndex = index - CENTER_IMAGE_COUNT;
-    const position = perimeterPositions[perimeterIndex];
-    const fromLeft = perimeterIndex % 2 === 0;
-    const entryDistance = stage.clientWidth + 164;
-    button.style.left = (position.x * 100) + "%";
-    button.style.top = (position.y * 100) + "%";
-    button.animate([
-      { transform: "translate(-50%, -50%) translateX(" + (fromLeft ? -entryDistance : entryDistance) + "px)" },
-      { transform: "translate(-50%, -50%)" },
-    ], { duration: 1200, delay: perimeterIndex * 100, easing: "ease-out", fill: "both" });
-  }
+  const angle = (Math.PI * 2 * index) / totalCount;
+  const at = (x, y) => "translate(-50%, -50%) translate(" + x + "px, " + y + "px)";
+  button.style.left = "50%";
+  button.style.top = "50%";
+  button.animate([
+    { transform: at(Math.cos(angle) * far, Math.sin(angle) * far) },
+    { transform: at(position.x, position.y) },
+  ], { duration: 1200, delay: index * 100, easing: "ease-out", fill: "both" });
 
   button.addEventListener("click", function () {
     jumpImage(image);
@@ -275,9 +261,37 @@ async function loadSharedImages() {
       });
     }
 
-    plannedCenterCount = Math.min(loadedItems.length, CENTER_IMAGE_COUNT);
-    loadedItems.forEach(function (item, index) {
-      addDisplayedImage(item, index, sharedStage);
+    if (loadedItems.length === 0) {
+      updateDisplayedCount();
+      return;
+    }
+
+    const phone = document.querySelector(".shared-phone");
+    const floor = document.querySelector(".bg-image").getBoundingClientRect();
+    const area = sharedStage.getBoundingClientRect();
+    const centerX = area.left + area.width / 2;
+    const centerY = area.top + area.height / 2;
+    const far = Math.hypot(phone.clientWidth, phone.clientHeight) / 2 + 300;
+    const items = loadedItems.map(function (item, index) {
+      const [u, v] = FLOOR_SPOTS[index];
+      return {
+        item: item,
+        index: index,
+        x: floor.left + floor.width * u - centerX,
+        y: floor.top + floor.height * v - FOOT_OFFSET - centerY,
+        v: v,
+      };
+    });
+
+    items.slice().sort((a, b) => a.v - b.v).forEach(function (entry) {
+      addDisplayedImage(
+        entry.item,
+        entry.index,
+        sharedStage,
+        { x: entry.x, y: entry.y },
+        far,
+        loadedItems.length
+      );
     });
 
     updateDisplayedCount();

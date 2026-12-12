@@ -27,6 +27,27 @@ let nameSaveQueue = Promise.resolve();
 let isSharing = false;
 let hasSharedThisRecord = false;
 
+function hasLocalSharedFlag(id) {
+  try {
+    return window.localStorage.getItem("shared-cutout:" + id) === "true";
+  } catch (error) {
+    return false;
+  }
+}
+
+function rememberSharedLocally(id) {
+  try {
+    window.localStorage.setItem("shared-cutout:" + id, "true");
+  } catch (error) {
+    // IndexedDB is the primary persistent store; private browsing may block localStorage.
+  }
+}
+
+function updateShareButton() {
+  shareButton.textContent = hasSharedThisRecord ? "共有済み" : "共有";
+  shareButton.disabled = hasSharedThisRecord;
+}
+
 function setTargetImage(imageDataUrl) {
   resultImage.src = imageDataUrl;
   resultImage.alt = isShowingOriginal ? "切り抜く前の元画像" : "切り抜いた透過画像";
@@ -173,11 +194,13 @@ async function loadSelectedPhoto() {
         return;
       }
       photoFields.hidden = false;
+      hasSharedThisRecord = currentRecord.shared === true || hasLocalSharedFlag(photoId);
       photoNameInput.value = currentRecord.name || "";
       savedName = photoNameInput.value;
       photoBirthdayInput.value = currentRecord.birthday || "";
       deleteButton.hidden = false;
       townButton.hidden = false;
+      updateShareButton();
       shareButton.hidden = false;
       await refreshTownControls();
       setTargetImage(currentRecord.cutoutImage);
@@ -298,10 +321,15 @@ confirmShareButton.addEventListener("click", async function () {
       originalImage: currentRecord.originalImage,
     });
     hasSharedThisRecord = true;
+    rememberSharedLocally(photoId);
+    updateShareButton();
+    try {
+      currentRecord = await window.PhotoStore.markShared(photoId);
+    } catch (stateError) {
+      console.error("共有済み状態を端末に保存できませんでした。", stateError);
+    }
     shareStatus.textContent = "共有しました！";
     confirmShareButton.textContent = "共有済み";
-    shareButton.textContent = "共有済み";
-    shareButton.disabled = true;
   } catch (error) {
     console.error("画像を共有できませんでした。", error);
     const reason = window.SupabaseShare && typeof window.SupabaseShare.explainUploadError === "function"
